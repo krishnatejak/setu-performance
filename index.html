@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Setu TSP Performance — Amazon Pay</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0f172a;
+    --dark: #1e293b;
+    --blue: #0369a1;
+    --teal: #0d9488;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --green-border: #bbf7d0;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-border: #fecaca;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --text: #1e293b;
+    --subtext: #64748b;
+    --muted: #94a3b8;
+    --border: #e2e8f0;
+    --surface: #f8fafc;
+    --white: #ffffff;
+    --font: 'DM Sans', -apple-system, sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    background: var(--white);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--navy);
+    border-bottom: 2px solid var(--teal);
+    padding: 0 2rem;
+    display: flex; align-items: center; gap: 0.5rem;
+    height: 56px;
+    overflow-x: auto;
+  }
+  nav .brand {
+    font-weight: 700; color: var(--white); font-size: 0.85rem;
+    white-space: nowrap; margin-right: 1rem;
+    letter-spacing: 0.04em;
+  }
+  nav a {
+    color: var(--muted); text-decoration: none; font-size: 0.78rem;
+    padding: 0.4rem 0.75rem; border-radius: 6px; white-space: nowrap;
+    font-weight: 500; transition: all 0.2s;
+  }
+  nav a:hover, nav a.active { color: var(--white); background: rgba(255,255,255,0.08); }
+  nav a.active { background: rgba(13,148,136,0.2); color: #5eead4; }
+
+  section {
+    max-width: 1080px; margin: 0 auto;
+    padding: 3.5rem 2rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    opacity: 0; transform: translateY(20px);
+    animation: fadeUp 0.5s ease forwards;
+  }
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+  section:nth-child(2) { animation-delay: 0s; }
+  section:nth-child(3) { animation-delay: 0.05s; }
+  section:nth-child(4) { animation-delay: 0.1s; }
+
+  h1 {
+    font-size: 2.2rem; font-weight: 700; color: var(--navy);
+    margin-bottom: 0.4rem; line-height: 1.2;
+  }
+  h1 .num {
+    display: inline-block; background: var(--teal); color: white;
+    font-size: 0.85rem; width: 1.6rem; height: 1.6rem;
+    border-radius: 50%; text-align: center; line-height: 1.6rem;
+    margin-right: 0.5rem; vertical-align: middle; position: relative; top: -2px;
+  }
+  .subtitle {
+    font-size: 1rem; color: var(--subtext); margin-bottom: 2rem;
+    max-width: 720px;
+  }
+
+  .hero {
+    background: var(--navy); color: white;
+    max-width: 100%; padding: 4rem 2rem 3rem;
+    border-bottom: 3px solid var(--teal);
+    text-align: center;
+    animation: fadeUp 0.4s ease forwards;
+  }
+  .hero h1 { color: white; font-size: 2.8rem; margin-bottom: 0.5rem; }
+  .hero .subtitle { color: var(--muted); margin: 0 auto 1.5rem; }
+  .hero .meta {
+    font-family: var(--mono); font-size: 0.8rem; color: #5eead4;
+    letter-spacing: 0.03em;
+  }
+
+  .card-grid {
+    display: grid; gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    margin: 1.5rem 0;
+  }
+  .card {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.5rem;
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+  .card .label {
+    font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--subtext); margin-bottom: 1rem;
+  }
+  .card .label .badge {
+    display: inline-block; font-size: 0.65rem; padding: 0.15rem 0.5rem;
+    border-radius: 100px; margin-left: 0.4rem; text-transform: uppercase; font-weight: 600;
+  }
+  .card .label .badge.green { background: var(--green-bg); color: var(--green); }
+  .card .label .badge.blue { background: #dbeafe; color: var(--blue); }
+
+  .compare-row {
+    display: grid; grid-template-columns: 55px 1fr 1fr 1fr; gap: 0;
+    border-bottom: 1px solid var(--border); align-items: center;
+  }
+  .compare-row.header {
+    font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted);
+    border-bottom: 2px solid var(--border); padding-bottom: 0.5rem;
+  }
+  .compare-row > div { padding: 0.65rem 0.5rem; }
+  .compare-row .metric-label { font-weight: 600; font-size: 0.85rem; color: var(--subtext); }
+  .compare-row .val { font-family: var(--mono); font-size: 1rem; }
+  .compare-row .val.win { color: var(--green); font-weight: 600; }
+  .compare-row .advantage {
+    font-size: 0.8rem; font-weight: 600; color: var(--green);
+    background: var(--green-bg); padding: 0.2rem 0.6rem;
+    border-radius: 100px; display: inline-block;
+  }
+
+  .callout {
+    padding: 1.25rem 1.5rem; border-radius: 10px;
+    margin: 1.5rem 0; border-left: 4px solid;
+  }
+  .callout.green { background: var(--green-bg); border-color: var(--green); }
+  .callout.amber { background: var(--amber-bg); border-color: var(--amber); }
+  .callout.red { background: var(--red-bg); border-color: var(--red); }
+  .callout.blue { background: #eff6ff; border-color: var(--blue); }
+  .callout .callout-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.3rem; }
+  .callout p { font-size: 0.9rem; color: var(--text); line-height: 1.6; }
+
+  table {
+    width: 100%; border-collapse: collapse; margin: 1rem 0;
+    font-size: 0.9rem;
+  }
+  th {
+    background: var(--navy); color: white; text-align: left;
+    padding: 0.7rem 1rem; font-weight: 600; font-size: 0.8rem;
+    letter-spacing: 0.03em;
+  }
+  td {
+    padding: 0.65rem 1rem; border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:hover td { background: var(--surface); }
+  td.num { font-family: var(--mono); }
+  td .green { color: var(--green); font-weight: 600; }
+  td .amber { color: var(--amber); font-weight: 600; }
+  td .red { color: var(--red); font-weight: 600; }
+  td .tag {
+    display: inline-block; font-size: 0.7rem; padding: 0.1rem 0.45rem;
+    border-radius: 4px; font-weight: 600;
+  }
+  td .tag.green { background: var(--green-bg); color: var(--green); }
+
+  .vs-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+    margin: 1.5rem 0;
+  }
+  .vs-card {
+    border-radius: 10px; padding: 1.75rem;
+    border: 1px solid var(--border);
+  }
+  .vs-card.bad { border-top: 4px solid var(--red); background: var(--red-bg); }
+  .vs-card.good { border-top: 4px solid var(--green); background: var(--green-bg); }
+  .vs-card h3 {
+    font-size: 1.05rem; margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .vs-card.bad h3 { color: var(--red); }
+  .vs-card.good h3 { color: var(--green); }
+  .vs-card ul { list-style: none; padding: 0; }
+  .vs-card li {
+    padding: 0.45rem 0; font-size: 0.9rem; color: var(--text);
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+    padding-left: 1.4rem; position: relative;
+  }
+  .vs-card li:last-child { border: none; }
+  .vs-card.bad li::before { content: "\2717"; position: absolute; left: 0; color: var(--red); font-weight: 700; }
+  .vs-card.good li::before { content: "\2713"; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+  .vs-card li:last-child { font-weight: 700; }
+
+  .stat-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .stat-box {
+    background: var(--navy); border-radius: 10px;
+    padding: 1.25rem; text-align: center;
+  }
+  .stat-box .big {
+    font-size: 1.8rem; font-weight: 700; color: var(--teal);
+    font-family: var(--mono);
+  }
+  .stat-box .small { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+
+  .big-stat {
+    font-size: 2.5rem; font-weight: 700; color: var(--green);
+    font-family: var(--mono); line-height: 1;
+  }
+  .big-stat.red { color: var(--red); }
+  .big-stat-label { font-size: 0.85rem; color: var(--subtext); margin-top: 0.25rem; }
+
+  .two-col-highlight {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;
+    margin: 1.5rem 0;
+  }
+  .highlight-box {
+    padding: 1.5rem; border-radius: 10px;
+  }
+  .highlight-box.green { background: var(--green-bg); }
+  .highlight-box.red { background: var(--red-bg); }
+
+  .factors-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+    margin: 1rem 0;
+  }
+  .factor-item {
+    display: flex; gap: 0.75rem; align-items: flex-start;
+    padding: 1rem; background: var(--surface); border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .factor-icon {
+    width: 2rem; height: 2rem; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem; flex-shrink: 0;
+  }
+  .factor-icon.amber { background: var(--amber-bg); color: var(--amber); }
+  .factor-item h4 { font-size: 0.9rem; margin-bottom: 0.2rem; }
+  .factor-item p { font-size: 0.82rem; color: var(--subtext); line-height: 1.5; }
+
+  .footer-bar {
+    background: var(--navy); color: var(--muted);
+    text-align: center; padding: 2rem;
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 768px) {
+    .vs-grid, .two-col-highlight, .stat-strip, .factors-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 1.6rem; }
+    .hero h1 { font-size: 2rem; }
+    nav { gap: 0.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="topnav">
+  <span class="brand">SETU &times; AMAZON PAY</span>
+  <a href="#wins">Where Setu Wins</a>
+  <a href="#p99">The 180s Story</a>
+  <a href="#after20">After 20 Seconds</a>
+  <a href="#billers">Biller Breakdown</a>
+  <a href="#system">Why Wait Longer</a>
+  <a href="#customer">Customer-Initiated</a>
+  <a href="#validate">Validate p90</a>
+  <a href="#summary">Summary</a>
+</nav>
+
+<div class="hero">
+  <h1>Setu TSP Performance</h1>
+  <p class="subtitle">Latency comparison with Euronet for Amazon Pay COU migration evaluation</p>
+  <p class="meta">Setu Data: Jan 27 &ndash; Feb 3, 2026 &nbsp;&middot;&nbsp; Setu BBPS Infrastructure</p>
+</div>
+
+<!-- ===== SECTION 1: Where Setu Wins ===== -->
+<section id="wins">
+  <h1><span class="num">1</span> APIs Where Setu Outperforms</h1>
+  <p class="subtitle">Let's start with the clear wins and get these out of the way.</p>
+
+  <div class="card-grid">
+
+    <div class="card">
+      <div class="label">Bill Fetch <span class="badge blue">Biller round-trip</span></div>
+      <div class="compare-row header">
+        <div></div><div>Euronet</div><div>Setu</div><div>Advantage</div>
+      </div>
+      <div class="compare-row">
+        <div class="metric-label">p90</div>
+        <div class="val">2.0s</div>
+        <div class="val win">1.8s</div>
+        <div><span class="advantage">200ms faster</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Make Payment <span class="badge blue">BBPCU round-trip</span></div>
+      <div class="compare-row header">
+        <div></div><div>Euronet</div><div>Setu</div><div>Advantage</div>
+      </div>
+      <div class="compare-row">
+        <div class="metric-label">p90</div>
+        <div class="val">2.0s</div>
+        <div class="val win">0.7s</div>
+        <div><span class="advantage">3&times; faster</span></div>
+      </div>
+      <div class="compare-row">
+        <div class="metric-label">p99</div>
+        <div class="val">7.0s</div>
+        <div class="val win">5.8s</div>
+        <div><span class="advantage">1.2s better</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">List Transaction <span class="badge green">Pure TSP stack &mdash; no ecosystem dependency</span></div>
+      <div class="compare-row header">
+        <div></div><div>Euronet</div><div>Setu</div><div>Advantage</div>
+      </div>
+      <div class="compare-row">
+        <div class="metric-label">p90</div>
+        <div class="val">1.0s</div>
+        <div class="val win">0.29s</div>
+        <div><span class="advantage">3.5&times; faster</span></div>
+      </div>
+      <div class="compare-row">
+        <div class="metric-label">p99</div>
+        <div class="val">2.0s</div>
+        <div class="val win">0.37s</div>
+        <div><span class="advantage">5&times; faster</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="callout green">
+    <div class="callout-title">What this tells you</div>
+    <p><strong>Fetch p90</strong> is the most important number here &mdash; it involves a full biller round-trip at high volume, and Setu is faster. This confirms the stack processes efficiently and the latency issues seen in p99 are downstream, not in Setu's infrastructure.</p>
+    <p style="margin-top:0.5rem"><strong>Payment</strong> involves a BBPCU round-trip, so it's not purely TSP latency &mdash; but Setu is still 3&times; faster at p90. <strong>List Transaction</strong> has zero ecosystem dependency &mdash; Setu serves it directly &mdash; confirming the raw system performance advantage.</p>
+  </div>
+</section>
+
+<!-- ===== SECTION 2: The 180s Story ===== -->
+<section id="p99">
+  <h1><span class="num">2</span> Understanding the p99 on Fetch &amp; Validate</h1>
+  <p class="subtitle">Now let's talk about the numbers that look different.</p>
+
+  <table>
+    <thead>
+      <tr><th>API</th><th>Euronet p90</th><th>Setu p90</th><th>Euronet p99</th><th>Setu p99</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Fetch</strong></td>
+        <td class="num">2.0s</td>
+        <td class="num"><span class="green">1.8s</span></td>
+        <td class="num">20s</td>
+        <td class="num"><span class="amber">180s</span></td>
+      </tr>
+      <tr>
+        <td><strong>Validate</strong></td>
+        <td class="num">1.5s</td>
+        <td class="num"><span class="amber">2.58s</span></td>
+        <td class="num">4s</td>
+        <td class="num"><span class="amber">180s</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout amber">
+    <div class="callout-title">180 seconds is the ceiling set by NPCI on these requests</div>
+    <p>The 180s in Setu's p99 is not Setu's latency &mdash; it is the maximum time NPCI allows for a biller to respond. Setu's async architecture waits up to this NPCI-mandated ceiling to recover bills from slow-responding billers. Euronet appears to cut off at ~20 seconds &mdash; well before the NPCI limit &mdash; which looks better in p99 metrics but means those bills are permanently lost.</p>
+  </div>
+
+  <p style="font-size: 0.95rem; color: var(--text); margin-top: 1rem;">To evaluate this properly, we should think about <strong>two different scenarios</strong>:</p>
+
+  <div class="two-col-highlight" style="margin-top:1rem">
+    <div class="highlight-box" style="background:#f0fdfa; border-left: 4px solid var(--teal);">
+      <strong style="color:var(--teal)">1. System-initiated fetch</strong>
+      <p style="font-size:0.9rem; color:var(--subtext); margin-top:0.3rem">Auto-fetch for surfacing bills, mandate execution. No user waiting.</p>
+    </div>
+    <div class="highlight-box" style="background:#f0f9ff; border-left: 4px solid var(--blue);">
+      <strong style="color:var(--blue)">2. Customer-initiated fetch</strong>
+      <p style="font-size:0.9rem; color:var(--subtext); margin-top:0.3rem">User is on screen, waiting. Timeout matters for UX.</p>
+    </div>
+  </div>
+
+  <p style="font-size: 0.95rem; color: var(--subtext); margin-top: 0.5rem;">Let's first look at the data &mdash; what actually happens after 20 seconds &mdash; and then discuss the architecture implications.</p>
+</section>
+
+<!-- ===== SECTION 3: What Happens After 20s (DATA FIRST) ===== -->
+<section id="after20">
+  <h1><span class="num">3</span> What Happens After 20 Seconds</h1>
+  <p class="subtitle">On a 20-second cutoff, none of these bills would have been recovered. Here's what Setu captures.</p>
+
+  <table>
+    <thead>
+      <tr><th>Time Bucket</th><th>Requests</th><th>% of Total</th><th>Bills Delivered</th><th>Success Rate</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>20&ndash;30 sec</strong></td>
+        <td class="num">5,532</td>
+        <td class="num">10.0%</td>
+        <td class="num"><span class="green">2,306</span></td>
+        <td class="num"><span class="green">41.7%</span> <span class="tag green">HIGH</span></td>
+      </tr>
+      <tr>
+        <td><strong>30&ndash;60 sec</strong></td>
+        <td class="num">3,788</td>
+        <td class="num">6.9%</td>
+        <td class="num"><span class="green">788</span></td>
+        <td class="num"><span class="green">20.8%</span></td>
+      </tr>
+      <tr>
+        <td><strong>1&ndash;2 min</strong></td>
+        <td class="num">1,045</td>
+        <td class="num">1.9%</td>
+        <td class="num">137</td>
+        <td class="num">13.1%</td>
+      </tr>
+      <tr>
+        <td><strong>2&ndash;3 min</strong></td>
+        <td class="num">3,238</td>
+        <td class="num">5.9%</td>
+        <td class="num">78</td>
+        <td class="num">2.4%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="two-col-highlight">
+    <div class="highlight-box green">
+      <div class="big-stat">3,094</div>
+      <div class="big-stat-label">bills recovered in the 20&ndash;60 second window alone</div>
+      <p style="font-size:0.85rem; color:var(--subtext); margin-top:0.4rem">2.5-day sample. These are bills that Setu delivered that a 20s-cutoff architecture would have lost entirely.</p>
+    </div>
+    <div class="highlight-box red">
+      <div class="big-stat red">Zero</div>
+      <div class="big-stat-label">bills recovered on a 20-second cutoff</div>
+      <p style="font-size:0.85rem; color:var(--subtext); margin-top:0.4rem">All 3,313 bills in this dataset &mdash; delivered by Setu &mdash; would have been lost. The biller responded, but after 20 seconds.</p>
+    </div>
+  </div>
+
+  <p style="font-size:0.82rem; color:var(--muted); margin-top:0.5rem">Data period: Jan 26&ndash;28, 2026 (2.5 days) &nbsp;|&nbsp; 55,200 slow fetch requests across 281 billers</p>
+</section>
+
+<!-- ===== SECTION 4: Biller Breakdown ===== -->
+<section id="billers">
+  <h1><span class="num">4</span> Which Billers Are Slow</h1>
+  <p class="subtitle">These are major billers your customers interact with &mdash; not edge cases. They will be slow regardless of TSP.</p>
+
+  <table>
+    <thead>
+      <tr><th>Biller</th><th>Slow Requests</th><th>Bills Delivered</th><th>Success Rate</th><th>Payment Conversion</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>SBI Card</strong></td>
+        <td class="num">31,399</td>
+        <td class="num"><span class="green">451</span></td>
+        <td class="num">1.44%</td>
+        <td class="num"><span class="green">30.82%</span> <span class="tag green">HIGH</span></td>
+      </tr>
+      <tr>
+        <td><strong>ICICI</strong></td>
+        <td class="num">858</td>
+        <td class="num"><span class="green">172</span></td>
+        <td class="num"><span class="green">20.05%</span></td>
+        <td class="num">6.40%</td>
+      </tr>
+      <tr>
+        <td><strong>MAHA Electricity</strong></td>
+        <td class="num">2,518</td>
+        <td class="num"><span class="green">685</span></td>
+        <td class="num"><span class="green">27.2%</span></td>
+        <td class="num" style="color:var(--muted)">&mdash;</td>
+      </tr>
+      <tr>
+        <td><strong>DHBVN</strong></td>
+        <td class="num">1,893</td>
+        <td class="num"><span class="green">215</span></td>
+        <td class="num"><span class="green">11.4%</span></td>
+        <td class="num" style="color:var(--muted)">&mdash;</td>
+      </tr>
+      <tr>
+        <td><strong>HPSEB</strong></td>
+        <td class="num">899</td>
+        <td class="num"><span class="green">84</span></td>
+        <td class="num">9.34%</td>
+        <td class="num" style="color:var(--muted)">&mdash;</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout green">
+    <div class="callout-title">The customer experience argument</div>
+    <p>SBI Card, ICICI, MAHA Electricity &mdash; these are billers that every payment app serves. If Amazon Pay shows "bill not found" because the TSP timed out at 20 seconds, but PhonePe or Google Pay shows the bill because their stack waited longer &mdash; the customer doesn't retry on Amazon Pay. <strong>They switch apps.</strong> That's not a lost transaction. That's a lost customer.</p>
+  </div>
+</section>
+
+<!-- ===== SECTION 5: Why Wait Longer (ARCHITECTURE — after data) ===== -->
+<section id="system">
+  <h1><span class="num">5</span> System-Initiated Fetches: Why Wait Longer</h1>
+  <p class="subtitle">Now that you've seen the data &mdash; here's why Setu's async architecture is the right approach for system-initiated fetches.</p>
+
+  <div class="vs-grid">
+    <div class="vs-card bad">
+      <h3><span>&#10007;</span> Sync with ~20s Cutoff</h3>
+      <ul>
+        <li>Connection held open for up to 20 seconds</li>
+        <li>If biller doesn't respond in 20s &rarr; request fails</li>
+        <li>No mechanism to retrieve the bill later</li>
+        <li>Infra must scale with the number of open connections</li>
+        <li>Bills from slow billers are permanently lost</li>
+      </ul>
+    </div>
+    <div class="vs-card good">
+      <h3><span>&#10003;</span> Setu: Async with Webhook Delivery</h3>
+      <ul>
+        <li>No connections held open &mdash; fire and forget</li>
+        <li>Setu waits for the biller up to the NPCI ceiling, delivers via webhook</li>
+        <li>Webhook SLA: 99.99% delivery with retries on top</li>
+        <li>No status polling needed &mdash; infra cost doesn't scale with fetch volume</li>
+        <li>Bills from slow billers are recovered</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout blue">
+    <div class="callout-title">For system-initiated fetches, there is zero reason to timeout at 20 seconds</div>
+    <p>When you're auto-fetching bills to surface to customers or executing mandates, there is no user waiting. There are no connections that need to be closed. Your infra doesn't need to scale with the number of fetches you're doing. And you don't have the option to do status checks in between on the async flow &mdash; but you don't need to. You rely on Setu's webhook infrastructure, which delivers at 99.99% with retries.</p>
+  </div>
+</section>
+
+<!-- ===== SECTION 6: Customer-Initiated ===== -->
+<section id="customer">
+  <h1><span class="num">6</span> Customer-Initiated Fetches</h1>
+  <p class="subtitle">For fetches where a user is on screen &mdash; we give you full control.</p>
+
+  <div class="callout blue">
+    <div class="callout-title">Configurable timeout &mdash; your call</div>
+    <p>If Amazon Pay wants Setu to timeout at 20 seconds for customer-initiated fetches &mdash; or any other number &mdash; <strong>we can configure that</strong>. We suggest you look at the time-bucket distribution in the data above and decide what makes sense for your use case. The timeout is entirely in your control.</p>
+  </div>
+</section>
+
+<!-- ===== SECTION 7: Validate p90 Deep Dive ===== -->
+<section id="validate">
+  <h1><span class="num">7</span> Validate p90: A Deep Dive</h1>
+  <p class="subtitle">Proactively addressing the one metric where Setu's number is higher.</p>
+
+  <table style="max-width:500px">
+    <thead>
+      <tr><th></th><th>Euronet</th><th>Setu</th><th>Delta</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Validate p90</strong></td>
+        <td class="num">1.5s</td>
+        <td class="num"><span class="amber">2.58s</span></td>
+        <td class="num"><span class="amber">+1.08s</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p style="font-size:0.95rem; color:var(--text); margin-top:1.5rem; font-weight:600;">Several factors affect validate latency that make a direct comparison unreliable:</p>
+
+  <div class="factors-grid">
+    <div class="factor-item">
+      <div class="factor-icon amber">&#9201;</div>
+      <div>
+        <h4>Time-of-day sensitivity</h4>
+        <p>Biller response times vary significantly by hour. Business hours (10 AM&ndash;2 PM) show measurably better success rates and latencies than evenings. A like-to-like comparison requires the same measurement window.</p>
+      </div>
+    </div>
+    <div class="factor-item">
+      <div class="factor-icon amber">&#128202;</div>
+      <div>
+        <h4>Biller mix on the COU</h4>
+        <p>Different COUs route to different billers at different volumes. If the biller mix on Amazon Pay's current COU via Euronet skews towards faster-responding billers, that alone can shift validate p90 significantly.</p>
+      </div>
+    </div>
+    <div class="factor-item">
+      <div class="factor-icon amber">&#128101;</div>
+      <div>
+        <h4>Customer base composition</h4>
+        <p>The customers coming onto the COU affect which billers get hit and at what distribution. A COU with heavy SBI Card or IndusInd traffic will show different latencies than one dominated by electricity billers.</p>
+      </div>
+    </div>
+    <div class="factor-item">
+      <div class="factor-icon amber">&#128207;</div>
+      <div>
+        <h4>Sample size and measurement window</h4>
+        <p>Setu's data is across 7 days of continuous measurement. We don't know Euronet's measurement window or sample size. A larger sample naturally captures more outliers in the p90 calculation.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout amber" style="margin-top:1rem">
+    <div class="callout-title">Fetch p90 is the better indicator</div>
+    <p>Both Fetch and Validate involve a biller round-trip. At <strong>Fetch p90, Setu is faster (1.8s vs 2.0s)</strong> &mdash; and Fetch runs at significantly higher volume. The validate delta is more likely explained by the factors above than by any systemic stack difference.</p>
+    <p style="margin-top:0.5rem">Setu's p95 for validate is 2.75&ndash;3.28s across the full week, showing stable and consistent performance &mdash; not a system under strain.</p>
+  </div>
+</section>
+
+<!-- ===== SECTION 8: Summary ===== -->
+<section id="summary" style="border-bottom:none">
+  <h1><span class="num">8</span> The Bottom Line</h1>
+
+  <div class="stat-strip">
+    <div class="stat-box">
+      <div class="big" style="color:#16a34a">1.8s</div>
+      <div class="small">Fetch p90 (vs 2.0s)</div>
+    </div>
+    <div class="stat-box">
+      <div class="big" style="color:#16a34a">3&times;</div>
+      <div class="small">faster &mdash; Payment p90</div>
+    </div>
+    <div class="stat-box">
+      <div class="big">3,313</div>
+      <div class="small">bills recovered (2.5 days)</div>
+    </div>
+    <div class="stat-box">
+      <div class="big">30.82%</div>
+      <div class="small">SBI Card conversion</div>
+    </div>
+  </div>
+
+  <div style="margin-top:2rem; font-size:1.05rem; line-height:1.8; max-width:800px">
+    <p><strong>Setu's stack is faster at the API that matters most.</strong> Fetch p90 &mdash; the highest-volume, biller-dependent API &mdash; is faster on Setu at 1.8s vs 2.0s. Payment is 3&times; faster. These are real performance differences at real production volume.</p>
+    <p style="margin-top:1rem"><strong>Setu's async architecture recovers bills that sync models lose.</strong> 3,313 bills recovered from slow billers in just 2.5 days. SBI Card, ICICI, MAHA Electricity &mdash; billers your customers use every day. The 180s in our p99 is the NPCI ceiling, not our latency.</p>
+    <p style="margin-top:1rem"><strong>The same billers will be slow regardless of which TSP you use.</strong> The question is: do you want a TSP that hides the latency by failing fast and showing "bill not found" &mdash; or one that recovers the bill and keeps the customer?</p>
+  </div>
+</section>
+
+<div class="footer-bar">
+  Setu (Brokentusk Technologies, Pine Labs) &nbsp;&middot;&nbsp; BBPS Technology Service Provider &nbsp;&middot;&nbsp; Setu Data Period: Jan 27 &ndash; Feb 3, 2026
+</div>
+
+<script>
+const sections = document.querySelectorAll('section');
+const navLinks = document.querySelectorAll('nav a');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const link = document.querySelector('nav a[href="#' + entry.target.id + '"]');
+      if (link) link.classList.add('active');
+    }
+  });
+}, { rootMargin: '-100px 0px -60% 0px', threshold: 0 });
+
+sections.forEach(s => observer.observe(s));
+
+navLinks.forEach(link => {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    const target = document.querySelector(link.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+</script>
+</body>
+</html>
